@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { CSM } from '../vendor/csm/CSM.js';
 import { buildTrackScene } from '../track/trackMesh.js';
-import { hasImage } from './teams.js';
 import { loadTextures, textureHook } from './textures.js';
 import { createPost } from './post.js';
 import { createFx } from './fx.js';
@@ -248,71 +247,5 @@ export async function createScene(canvas, track, settings, { course = null, lobb
 }
 
 // ---------- 썰매/크루 표시 ----------
-// 사진(턴어라운드 이미지)을 카메라 각도에 맞춰 FRONT/SIDE/BACK/TOP 으로 바꿔 보여주는 빌보드.
-// model(GLB)이 있으면 3D 모델, 이미지도 없으면 이름표가 달린 자리표시 상자.
-const texCache = {};
-const loadTex = url => texCache[url] ||= new Promise(r => new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
-
-export async function createVisual(S, name, { height = 1.7, model = null, label = '', color = '#8aa4bf' } = {}) {
-  const group = new THREE.Group(); group.name = 'Visual_' + name;
-  const forward = new THREE.Vector3(0, 0, -1), right = new THREE.Vector3(1, 0, 0);
-  let kind = 'placeholder', views = {}, plane, glb;
-
-  if (model) {
-    try {
-      const { GLTFLoader } = await import('../vendor/loaders/GLTFLoader.js');
-      const g = await new GLTFLoader().loadAsync(model); glb = g.scene;
-      const box = new THREE.Box3().setFromObject(glb), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-      const k = height / size.y; glb.scale.setScalar(k); glb.position.set(-c.x * k, -box.min.y * k, -c.z * k);
-      const holder = new THREE.Group(); holder.add(glb); group.add(holder); kind = 'glb'; glb = holder;
-    } catch (e) { console.warn('GLB 로드 실패, 이미지로 대체:', model, e); }
-  }
-  if (kind === 'placeholder' && await hasImage(name, 'front')) {
-    for (const v of ['front', 'side', 'back', 'top']) { const t = await loadTex(`assets/views/${name}_${v}.webp`); if (t) views[v] = t; }
-    if (!views.side) views.side = views.front;
-    if (!views.back) views.back = views.side;
-    plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ map: views.front, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide }));
-    group.add(plane); kind = 'image';
-    const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.18, depthWrite: false }));
-    sh.position.y = 0.03; group.add(sh); group.userData.shadow = sh;
-  }
-  if (kind === 'placeholder') {   // 에셋이 아직 없는 팀: 단순 상자 + 이름표
-    const mat = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.6 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.6, height * 0.45, 3), mat); body.position.y = height * 0.4; group.add(body);
-    for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 3.4), new THREE.MeshStandardMaterial({ color: '#cfd8e0' })); r.position.set(s * 0.6, 0.06, 0); group.add(r); }
-    if (label) {
-      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c2 = cv.getContext('2d');
-      c2.fillStyle = 'rgba(15,39,64,.85)'; c2.roundRect(0, 0, 512, 128, 28); c2.fill(); c2.fillStyle = '#fff'; c2.font = 'bold 44px sans-serif'; c2.textAlign = 'center'; c2.fillText(label, 256, 62); c2.font = '28px sans-serif'; c2.fillText('에셋 등록 대기', 256, 104);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false })); sp.scale.set(3.2, 0.8, 1); sp.position.y = height + 0.9; group.add(sp);
-    }
-  }
-
-  // 매 프레임: 카메라 각도에 따라 이미지 뷰 선택
-  const tmp = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  function update(cam) {
-    if (kind !== 'image') { if (glb) glb.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, forward.clone().negate())); return; }
-    const pos = group.getWorldPosition(new THREE.Vector3());
-    tmp.copy(cam.position).sub(pos); const elev = Math.atan2(tmp.y, Math.hypot(tmp.x, tmp.z));
-    tmp.y = 0; tmp.normalize();
-    const a = Math.atan2(tmp.dot(right), tmp.dot(forward)) * 180 / Math.PI; // 0 = 카메라가 앞쪽
-    let v, mirror = false;
-    if (elev > 1.05 && views.top) v = 'top';
-    else if (Math.abs(a) < 45) v = 'front'; else if (Math.abs(a) > 135) v = 'back'; else { v = 'side'; mirror = a > 0; }
-    const tex = views[v]; if (plane.material.map !== tex) { plane.material.map = tex; plane.material.needsUpdate = true; }
-    const asp = tex.image.width / tex.image.height;
-    if (v === 'top') {   // 바닥에 눕힌 평면: 이미지의 왼쪽 = 썰매 앞
-      const len = height * 2.1;
-      plane.position.set(0, 0.05, 0); plane.scale.set(len, len / asp, 1);
-      plane.geometry.boundingSphere = null;
-      plane.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(forward.clone().negate(), right.clone(), up));
-      plane.position.addScaledVector(right, -len / asp / 2);
-    } else {
-      plane.position.set(0, 0, 0); plane.scale.set(height * asp * (mirror ? -1 : 1), height, 1);
-      plane.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(tmp, new THREE.Vector3(), up).multiply(new THREE.Matrix4().makeRotationY(Math.PI)));
-    }
-    if (group.userData.shadow) group.userData.shadow.scale.set(height * 0.9, 1, height * 1.3);
-  }
-  // 진행 방향(월드) 설정
-  function setHeading(f, r) { forward.copy(f).normalize(); right.copy(r).normalize(); }
-  return { group, update, setHeading, kind };
-}
+// 2D 이미지 판(빌보드)은 쓰지 않음: GLB(models/<id>.glb, models/sled_<id>.glb) 또는 임시 3D 모형 → avatar.js
+export { createVisual, STATES } from './avatar.js';

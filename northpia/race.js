@@ -22,7 +22,8 @@ export function createRace(S, { commentary, sound, onExit }) {
     const racers = [];
     const mk = async (tm, slot, ai) => {
       const t0 = practice ? startT : grid[slot].t, lat = practice ? 0 : grid[slot].lat;
-      const vis = await createVisual(S, tm.sled.img, { height: 1.7, model: tm.sled.model, label: tm.sled.name, color: tm.color });
+      const vis = await createVisual(S, tm.sled.img, { height: 1.7, model: tm.sled.model, label: tm.sled.name, color: tm.color, kind: 'sled',
+        riders: tm.crew?.length || 1, riderModel: tm.crew?.map(c => c.model || `models/${c.img}.glb`) });
       S.scene.add(S.adopt(vis.group));
       const r = { team: tm, ai, sled: newSled(track, t0, lat), vis, P: physicsParams(tm, ai ? 4 : lv), progress: 0, finish: null, best: null };
       r.sled.lap = !practice && t0 > 0.5 ? -1 : 0;   // 결승선 뒤 그리드에서 출발 → 선을 처음 넘을 때 0랩
@@ -144,6 +145,14 @@ export function createRace(S, { commentary, sound, onExit }) {
     const p = track.toWorld(s.t, s.lat, Math.max(0, s.h) + 0.02 + bob + (s.falling > 0 ? s.h : 0));
     r.vis.group.position.set(...p);
     r.vis.setHeading(new THREE.Vector3(...f.tan), new THREE.Vector3(...f.right));
+    // 표시 전용 상태(게임 규칙과 무관): 대기 → 주행 → 부스터 환호 / 충돌 휘청 → 결승 후 우승·아쉬움
+    if (r.vis.setState) {
+      const done = r.finish != null || (R.done && r === R.me);
+      const st = done ? (r.finishRank === 1 || (r === R.me && R.myFinalRank === 1) ? 'win' : 'lose')
+        : !R.started ? 'idle' : s.stun > 0 ? 'crash' : s.boosting ? 'boost' : 'ride';
+      r.vis.setState(st);
+      r.vis.setInput(THREE.MathUtils.clamp(s.vl / 9, -1, 1), THREE.MathUtils.clamp(Math.abs(s.v) / (r.P.topSpeed || 60), 0, 1));
+    }
     r.vis.update(S.cam);
     r.vis.group.visible = s.falling <= 0 || s.falling > 0.4;
   }
@@ -206,6 +215,7 @@ export function createRace(S, { commentary, sound, onExit }) {
     const all = [...R.racers].map(r => ({ r, time: r === me ? R.time : r.finish ?? R.time + (1 - wrapProg(r.sled.t) + (R.laps - 1 - r.sled.lap)) * L / Math.max(20, r.sled.v) }));
     all.sort((a, b) => a.time - b.time);
     const rank = all.findIndex(x => x.r === me) + 1;
+    R.myFinalRank = rank;
     let reward = 0, newBest = false;
     if (R.practice) {
       if (!d.practiced.includes(R.practice.id)) d.practiced.push(R.practice.id);

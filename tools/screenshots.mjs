@@ -60,7 +60,7 @@ for (const s of SHOTS) {
         const { createVisual } = await import('/northpia/scene.js');
         const { teamById, store } = await import('/northpia/teams.js');
         const tm = teamById(store.data.team);
-        window.__shotSled = await createVisual(S, tm.sled.img, { height: 1.7, model: tm.sled.model, label: tm.sled.name, color: tm.color, team: tm });
+        window.__shotSled = await createVisual(S, tm.sled.img, { height: 1.7, model: tm.sled.model, label: tm.sled.name, color: tm.color, kind: 'sled', riders: tm.crew?.length || 1 });
         S.scene.add(S.adopt ? S.adopt(window.__shotSled.group) : window.__shotSled.group);
       }
       const v = window.__shotSled, f = track.frameAt(t), T = window.THREE_NS || S.THREE;
@@ -71,6 +71,7 @@ for (const s of SHOTS) {
       const sec = track.sectorAt(t);
       if (S.applySector) S.applySector(sec, { instant: true, speed: 30 });
       else { S.scene.fog.density = 2.6 / Math.max(25, sec.fog.far); S.scene.fog.color.set(sec.fog.color); S.cam.fov = 62 + sec.camera.fovAdd + 30 * 0.06; S.cam.updateProjectionMatrix(); }
+      if (v.setState) { v.setState('ride'); v.setInput(0.35, 0.85); for (let k = 0; k < 40; k++) v.update(S.cam); }   // 주행 자세로 맞춤
       v.update(S.cam);
       // 효과 미리보기: 썰매가 뒤에서 약 2초간(30 m/s) 코너를 그리며 달려온 것처럼 자국·눈가루를 남김
       if (S.fx) {
