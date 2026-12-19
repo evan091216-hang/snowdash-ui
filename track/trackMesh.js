@@ -235,7 +235,7 @@ export function buildTrackScene(THREE, track, opts = {}) {
   // 스타팅 그리드 표시
   st.grid.forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.name = 'SM_Stadium_Grid_' + g.slot; stadium.add(place(m, g.t, g.lat, 0.05)); });
   // 피트 텐트 + 중계석(자리만)
-  const tentColors = { Pororo: 0xe8392b, WhiteTiger: 0x2a8fd6, BrownBear: 0x7a5238, Rhino: 0x46709e, Crocodile: 0x3e9a3a, PinkCat: 0xe9649e, Military: 0x64743a, OrangeRabbit: 0xf0841a, GiraffeMonkey: 0xe0a91c };
+  const tentColors = { Penguin: 0x2b6fd6, WhiteTiger: 0x2a8fd6, BrownBear: 0x7a5238, Rhino: 0x46709e, Crocodile: 0x3e9a3a, PinkCat: 0xe9649e, Military: 0x64743a, OrangeRabbit: 0xf0841a, GiraffeMonkey: 0xe0a91c };
   st.pits.forEach(p => { const m = new THREE.Mesh(new THREE.ConeGeometry(4, 4, 4).translate(0, 2, 0), std(tentColors[p.team] || 0xffffff)); m.name = 'SM_Stadium_Pit_' + p.team; stadium.add(place(m, p.t, p.lat)); });
   { const b = st.booth, m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d).translate(0, b.h / 2, 0), std(0x0f2740)); m.name = 'SM_Stadium_BroadcastBooth'; stadium.add(place(m, b.t, b.lat)); }
 

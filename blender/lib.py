@@ -26,8 +26,54 @@ def col(name, parent=None):
 
 _mats = {}
 
+# 재질 이름 → PBR 텍스처 세트 (assets/textures/src/<세트>_albedo.png, _normal.png)
+#   albedo.png 의 알파 = 거칠기. tools/gen_textures.py 가 만들고, CC0 텍스처(Poly Haven/ambientCG)로 바꿔 넣어도 됨.
+#   Blender 안(Cycles 미리보기)에서는 박스 투영으로 보이고, glTF 에는 이미지를 넣지 않음(export_image_format=NONE):
+#   게임은 같은 재질 이름으로 KTX2 텍스처를 품질 단계별 해상도로 따로 읽어 입힘(northpia/textures.js).
+TEXSET = {
+    'Snow': 'snow', 'SnowBank': 'snow', 'SnowBlue': 'snow', 'RampSnow': 'packed', 'RoadSnow': 'packed',
+    'RoadIce': 'ice', 'Ice': 'ice', 'IceBlue': 'ice', 'Glacier': 'ice', 'IceWall': 'ice', 'CaveIce': 'ice',
+    'Rock': 'rock', 'RockDark': 'rock', 'MountainRock': 'rock', 'Stone': 'rock',
+    'Trunk': 'bark', 'Log': 'log', 'LogDark': 'log', 'LogEnd': 'log', 'Plank': 'log',
+}
+TEX_SCALE = {'snow': 3.2, 'packed': 4.0, 'ice': 5.0, 'rock': 4.5, 'bark': 1.6, 'log': 2.2}
+_imgs = {}
 
-def mat(name, color, rough=0.8, metal=0.0, emit=None, emit_strength=1.0, alpha=None):
+
+def _img(path, colorspace):
+    if path not in _imgs:
+        im = bpy.data.images.load(path, check_existing=True)
+        im.colorspace_settings.name = colorspace
+        _imgs[path] = im
+    return _imgs[path]
+
+
+def pbr_textures(m, key):
+    """Principled BSDF 에 albedo(+거칠기 알파)·노멀 텍스처를 박스 투영으로 연결."""
+    src = os.path.join(ROOT, 'assets', 'textures', 'src')
+    a, n = os.path.join(src, key + '_albedo.png'), os.path.join(src, key + '_normal.png')
+    if not (os.path.exists(a) and os.path.exists(n)):
+        return
+    nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (1 / TEX_SCALE[key],) * 3
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    ta = nt.nodes.new('ShaderNodeTexImage'); ta.image = _img(a, 'sRGB'); ta.projection = 'BOX'; ta.projection_blend = 0.25
+    tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = _img(n, 'Non-Color'); tn.projection = 'BOX'; tn.projection_blend = 0.25
+    for t in (ta, tn):
+        nt.links.new(mp.outputs['Vector'], t.inputs['Vector'])
+    # 재질 색을 평균색으로 유지: 텍스처 × 색
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1.0
+    mix.inputs['A'].default_value = b.inputs['Base Color'].default_value
+    nt.links.new(ta.outputs['Color'], mix.inputs['B'])
+    nt.links.new(mix.outputs['Result'], b.inputs['Base Color'])
+    nt.links.new(ta.outputs['Alpha'], b.inputs['Roughness'])
+    nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(tn.outputs['Color'], nm.inputs['Color'])
+    nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
+    m['tex'] = key
+
+
+def mat(name, color, rough=0.8, metal=0.0, emit=None, emit_strength=1.0, alpha=None, double=False, tex=None):
     if name in _mats:
         return _mats[name]
     m = bpy.data.materials.new(name)
@@ -46,6 +92,10 @@ def mat(name, color, rough=0.8, metal=0.0, emit=None, emit_strength=1.0, alpha=N
             m.surface_render_method = 'BLENDED'
         except Exception:
             pass
+    m.use_backface_culling = False     # glTF doubleSided (기존과 같이 양면; double 인자는 명시용)
+    key = tex or TEXSET.get(name)
+    if key:
+        pbr_textures(m, key)
     m.diffuse_color = c
     _mats[name] = m
     return m
@@ -135,8 +185,38 @@ def jitter(bm, amt, seed=1, scale=1.0):
         v.co += n * amt
 
 
+def smooth_all(angle=38.0):
+    """flat 셰이딩 대신 각도 기준 스무스 셰이딩: 둥근 면은 매끈하게, 모서리(38° 이상)는 날카롭게."""
+    for me in bpy.data.meshes:
+        if me.users == 0 or len(me.polygons) == 0:
+            continue
+        if me.get('keep_flat'):
+            continue
+        for p in me.polygons:
+            p.use_smooth = True
+        try:
+            me.set_sharp_from_angle(angle=math.radians(angle))
+        except Exception:
+            pass
+
+
+def bevel_mod(ob, width=0.04, segments=2, angle=40.0):
+    """모서리 베벨(내보낼 때 적용). 각진 소품의 하이라이트가 살아남."""
+    md = ob.modifiers.new('Bevel', 'BEVEL')
+    md.width = width; md.segments = segments; md.limit_method = 'ANGLE'; md.angle_limit = math.radians(angle)
+    md.harden_normals = False
+    return md
+
+
+BEVEL_NAMES = ('Stadium_', 'Course_SectorGate', 'Course_NavSign', 'Course_Checkpoint', 'Course_ramp', 'Course_kicker',
+               'Course_GrappleAnchor', 'Course_Branch_Pillars', 'Fence', 'Signpost', 'Mailbox', 'Lanterns', 'ShowcaseStage', 'WoodPath')
+
+
 def export_glb(path, coll_names=None, draco=False):
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    for ob in bpy.data.objects:      # 각진 소품: 모서리 베벨(내보낼 때 적용)
+        if ob.type == 'MESH' and ob.name.startswith(BEVEL_NAMES) and not ob.name.startswith(('Stadium_Crowd', 'Stadium_Stands', 'Stadium_Grid')) and not ob.modifiers.get('Bevel') and len(ob.data.vertices) < 20000:
+            bevel_mod(ob, width=0.035, segments=2, angle=35.0)
     bpy.ops.object.select_all(action='DESELECT')
     use_sel = False
     if coll_names:
@@ -144,8 +224,9 @@ def export_glb(path, coll_names=None, draco=False):
         for c in coll_names:
             for ob in bpy.data.collections[c].all_objects:
                 ob.select_set(True)
+    smooth_all()
     kw = dict(filepath=path, export_format='GLB', use_selection=use_sel, export_apply=True, export_yup=True,
-              export_cameras=False, export_lights=False, export_extras=True)
+              export_cameras=False, export_lights=False, export_extras=True, export_image_format='NONE')
     if draco:
         kw.update(export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
                   export_draco_position_quantization=14, export_draco_normal_quantization=8)
@@ -244,25 +325,44 @@ def text_mesh(txt, size=0.55, extrude=0.04):
     return bm
 
 
-def pine(name, mats, coll, seed, tiers=5, H=9.0, Rb=2.6, snow=True, seg=9):
-    """눈 덮인 전나무 (높이 H, 원점 = 밑동). mats: trunk/pine/pineDark/snow."""
+def pine(name, mats, coll, seed, tiers=5, H=9.0, Rb=2.6, snow=True, seg=9, detail=1.0):
+    """눈 덮인 전나무 (높이 H, 원점 = 밑동). mats: trunk/pine/pineDark/snow.
+    원뿔을 겹친 대신 층(輪生)마다 가지 덩어리가 바깥으로 뻗어 처지고, 각 가지 윗면에 눈이 쌓인 형태.
+    detail < 1 이면 층·가지 수를 줄인 원경용."""
     rr = random.Random(seed)
     b = Build(['trunk', 'pine', 'pineDark', 'snow'], mats, coll)
-    t = cyl(0.28 * H / 9, H * 0.25, 7); bm_xform(t, loc=(0, 0, H * 0.12)); b.add(t, 'trunk')
-    for i in range(tiers):
-        k = i / tiers
-        r = Rb * (1 - k * 0.78); h = H * 0.32 * (1 - k * 0.35)
-        z = H * 0.16 + k * H * 0.72
-        c = bm_prim('cone', seg=seg, r1=r, r2=0.0, d=h); jitter(c, 0.12 * H / 9, seed + i, 1.3)
-        bm_xform(c, loc=(0, 0, z + h / 2), rot=(0, 0, rr.uniform(0, 6))); b.add(c, 'pine' if i % 2 else 'pineDark')
-        if snow:
-            s = bm_prim('cone', seg=seg, r1=r * 0.82, r2=0.0, d=h * 0.62)
-            for v in s.verts:
-                if v.co.z < 0:
-                    a = math.atan2(v.co.y, v.co.x)
-                    v.co.z += math.sin(a * 4 + i) * h * 0.08
-            bm_xform(s, loc=(0, 0, z + h * 0.42 + h * 0.31), rot=(0, 0, rr.uniform(0, 6))); b.add(s, 'snow')
-    return b.done(name)
+    t = cyl(0.26 * H / 9, H * 0.9, 7, r2=0.05 * H / 9); bm_xform(t, loc=(0, 0, H * 0.45)); b.add(t, 'trunk')
+    # 안쪽 어두운 속 (가지 사이로 보이는 그늘)
+    core = bm_prim('cone', seg=7, r1=Rb * 0.5, r2=0.0, d=H * 0.82); jitter(core, 0.1, seed, 0.8)
+    bm_xform(core, loc=(0, 0, H * 0.16 + H * 0.41)); b.add(core, 'pineDark')
+    whorls = max(3, int(round(tiers * 2 * detail)))
+    for i in range(whorls):
+        k = i / max(1, whorls - 1)
+        z = H * (0.16 + 0.78 * k) + rr.uniform(-0.1, 0.1) * H / 9
+        r = Rb * (1.0 - k * 0.86) * rr.uniform(0.9, 1.08) + 0.25
+        n = max(4, int((4 + r * 1.6) * (0.75 + 0.25 * detail)))
+        a0 = rr.uniform(0, math.tau)
+        for j in range(n):
+            ang = a0 + j / n * math.tau + rr.uniform(-0.25, 0.25)
+            ln = r * rr.uniform(0.85, 1.1); wd = 0.32 * ln + 0.3; th = 0.22 * ln + 0.18
+            droop = math.radians(rr.uniform(14, 30) * (1.1 - 0.5 * k))
+            c = bm_prim('cone', seg=5, r1=wd, r2=0.02, d=ln)
+            # +Z 를 바깥(+X)으로 눕히고 납작하게, 끝이 처지도록
+            bm_xform(c, loc=(0, 0, ln / 2)); bm_xform(c, scale=(1.0, 1.0, 1.0))
+            bm_xform(c, rot=(0, math.pi / 2 + droop, 0)); bm_xform(c, scale=(1.0, 1.0, th / wd))
+            jitter(c, 0.06 * ln, seed * 31 + i * 7 + j, 1.7)
+            bm_xform(c, loc=(0, 0, z), rot=(0, 0, ang)); b.add(c, 'pine' if (i + j) % 3 else 'pineDark')
+            if snow:
+                cov = 0.55 + 0.45 * k     # 아래층일수록 위층에 가려 눈이 적음
+                sn = bm_prim('cone', seg=5, r1=wd * 0.82, r2=0.02, d=ln * 0.86 * cov + 0.2)
+                bm_xform(sn, loc=(0, 0, (ln * 0.86 * cov + 0.2) / 2))
+                bm_xform(sn, rot=(0, math.pi / 2 + droop * 0.92, 0)); bm_xform(sn, scale=(1.0, 1.0, (th * 0.55) / (wd * 0.82)))
+                jitter(sn, 0.05 * ln, seed * 17 + i * 5 + j, 2.1)
+                bm_xform(sn, loc=(0, 0, z + th * 0.62), rot=(0, 0, ang)); b.add(sn, 'snow')
+    # 꼭대기 눈 모자
+    if snow:
+        top = bm_prim('cone', seg=6, r1=0.35, r2=0.0, d=H * 0.08); bm_xform(top, loc=(0, 0, H * 0.97)); b.add(top, 'snow')
+    return b.done(name, smooth=True)
 
 
 def smoothstep(a, b, x):

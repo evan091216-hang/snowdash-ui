@@ -277,7 +277,7 @@ for (let k = 0; k < 12; k++) {
   const row = Math.floor(k / 3), col = k % 3;
   stadium.grid.push({ slot: k + 1, t: r4(1 - tOf(8 + row * 9 + (col === 1 ? 3 : 0))), lat: (col - 1) * 8 });
 }
-const teams = ['Pororo', 'WhiteTiger', 'BrownBear', 'Rhino', 'Crocodile', 'PinkCat', 'Military', 'OrangeRabbit', 'GiraffeMonkey'];
+const teams = ['Penguin', 'WhiteTiger', 'BrownBear', 'Rhino', 'Crocodile', 'PinkCat', 'Military', 'OrangeRabbit', 'GiraffeMonkey'];
 teams.forEach((id, k) => stadium.pits.push({ team: id, t: r4(0.975 + k * 0.0022), lat: -32 }));
 for (let t = 0.965; t < 1.035; t += tOf(14)) for (const side of [-1, 1]) objects.push({ type: 'flag', t: r4(t % 1), lat: side * 16, h: 8, hit: false });
 // S1 눈벽 표식용 깃대

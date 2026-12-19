@@ -105,7 +105,7 @@ export const GRADE = {
   Pine:        { color: '#25543b', rough: 0.85, env: 0.5, kind: 'foliage' },
   PineDark:    { color: '#1b4230', rough: 0.85, env: 0.5, kind: 'foliage' },
   Trunk:       { color: '#5a3a24', rough: 0.9,  env: 0.5, kind: 'bark' },
-  Log:         { color: '#8a5631', rough: 0.85, env: 0.5, kind: 'log' },
+  Log:         { color: '#9a6239', rough: 0.85, env: 0.5, kind: 'log' },
   LogDark:     { color: '#6a3f22', rough: 0.88, env: 0.5, kind: 'log' },
   LogEnd:      { color: '#c99a62', rough: 0.85, env: 0.5, kind: 'log' },
   Plank:       { color: '#8f5f36', rough: 0.85, env: 0.5, kind: 'log' },
@@ -124,7 +124,7 @@ export const GRADE = {
 };
 
 // 재질 하나를 보정: 그림자·안개·환경광. 같은 재질을 두 번 처리하지 않음.
-export function gradeMaterial(m, { csm = null, extraHook = null } = {}) {
+export function gradeMaterial(m, { csm = null, extraHook = null, texFor = null } = {}) {
   if (!m || m.userData.graded) return m;
   m.userData.graded = true;
   const key = Object.keys(GRADE).find(k => m.name === k || m.name.startsWith(k + '.')) || (/^Sector\d/.test(m.name) ? 'Sector' : null);
@@ -137,7 +137,7 @@ export function gradeMaterial(m, { csm = null, extraHook = null } = {}) {
     if (m.flatShading) { m.flatShading = false; m.needsUpdate = true; }
   }
   m.userData.kind = g.kind || null; m.userData.glow = !!g.glow;
-  patchShader(m, { fogSoft: g.fogSoft ?? 1, csm, extraHook });
+  patchShader(m, { fogSoft: g.fogSoft ?? 1, csm, extraHook: extraHook || (texFor ? texFor(m) : null) });
   return m;
 }
 

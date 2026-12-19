@@ -36,7 +36,7 @@ M = dict(
     rockDark=mat('RockDark', hexc('#5d6878'), 0.95),
     glacier=mat('Glacier', hexc('#6fb6e3'), 0.12, metal=0.05),
     iceWall=mat('IceWall', hexc('#7cc4ec'), 0.1, emit=hexc('#0b3d66'), emit_strength=0.6),
-    caveIce=mat('CaveIce', hexc('#5aa9dd'), 0.15, emit=hexc('#1a5d96'), emit_strength=0.9),
+    caveIce=mat('CaveIce', hexc('#5aa9dd'), 0.15, emit=hexc('#1a5d96'), emit_strength=0.9, double=True),
     ice=mat('Ice', hexc('#bfe7fb'), 0.05),
     plank=mat('Plank', hexc('#a8703f'), 0.8),
     rope=mat('Rope', hexc('#e2c48a'), 0.9),
@@ -162,6 +162,7 @@ def road_mesh():
     prev = None; prev_gap = False
     gap_ends = []
     cols = [-0.5, -0.25, 0.0, 0.25, 0.5]
+    uvd = {}
     for i in range(N + 1):
         k = i % N
         gc = GC(k)
@@ -174,6 +175,8 @@ def road_mesh():
         if gc == BRIDGE:
             w = 7.0
         row = [bm.verts.new(p + r * (c * w)) for c in cols]
+        for c, v in zip(cols, row):      # UV: 가로 = 폭(m), 세로 = 진행 거리(m), 4 m 마다 반복 → 썰매 자국이 진행 방향으로
+            uvd[v] = (c * w / 4.0, i * STEP / 4.0)
         if prev is not None:
             ice = SECT[SEC(k)]['surface'] == 'ice'
             mi = 3 if gc == BRIDGE else (1 if ice else 0)
@@ -187,6 +190,10 @@ def road_mesh():
         a, b = p - r * (w / 2 + 3), p + r * (w / 2 + 3)
         vs = [bm.verts.new(v) for v in (a, b, b - u * 120, a - u * 120)]
         f = bm.faces.new(vs if d > 0 else vs[::-1]); f.material_index = 2
+    uvl = bm.loops.layers.uv.new('UVMap')
+    for f in bm.faces:
+        for l in f.loops:
+            l[uvl].uv = uvd.get(l.vert, (0.0, 0.0))
     ob = lib.from_bm('Course_Road', bm, [M['road'], M['roadIce'], M['glacier'], M['plank']], CR, smooth=True)
     return ob
 road_mesh()
@@ -557,7 +564,7 @@ CO = sub('Objects')
 PROTO = lib.col('Prototypes')    # 원본(내보내지 않음)
 pines = [lib.pine(f'Proto_Pine_{s}', M, PROTO, s, tiers=t, H=9, Rb=r) for s, t, r in [(11, 5, 2.6), (12, 4, 2.3), (13, 6, 2.9), (14, 5, 2.2)]]
 # 멀리 있는 숲용 가벼운 나무(삼각형 약 1/3)
-far_pines = [lib.pine(f'Proto_FarPine_{s}', M, PROTO, s, tiers=t, H=9, Rb=r, seg=6) for s, t, r in [(21, 4, 2.6), (22, 3, 2.4), (23, 4, 2.9)]]
+far_pines = [lib.pine(f'Proto_FarPine_{s}', M, PROTO, s, tiers=t, H=9, Rb=r, seg=6, detail=0.5) for s, t, r in [(21, 4, 2.6), (22, 3, 2.4), (23, 4, 2.9)]]
 def proto(name, build):
     ob = build(); ob.name = name
     if ob.users_collection[0] != PROTO:
@@ -734,7 +741,7 @@ for g in st['grid']:
     tx = text_mesh(str(g['slot']), 1.0, 0.0); bm_xform(tx, rot=(-math.pi / 2, 0, 0)); bm_xform(tx, loc=(g['lat'], -0.6, 0.06)); bmesh.ops.transform(tx, matrix=basis(p, r, u, tn), verts=tx.verts); grd.add(tx, 'white')
 grd.done('Stadium_Grid')
 # 피트 텐트
-TEAMC = {'Pororo': '#e8392b', 'WhiteTiger': '#2a8fd6', 'BrownBear': '#7a5238', 'Rhino': '#46709e', 'Crocodile': '#3e9a3a', 'PinkCat': '#e9649e', 'Military': '#64743a', 'OrangeRabbit': '#f0841a', 'GiraffeMonkey': '#e0a91c'}
+TEAMC = {'Penguin': '#2b6fd6', 'WhiteTiger': '#2a8fd6', 'BrownBear': '#7a5238', 'Rhino': '#46709e', 'Crocodile': '#3e9a3a', 'PinkCat': '#e9649e', 'Military': '#64743a', 'OrangeRabbit': '#f0841a', 'GiraffeMonkey': '#e0a91c'}
 for pt in st['pits']:
     m = mat('Tent_' + pt['team'], hexc(TEAMC.get(pt['team'], '#ffffff')), 0.6)
     M['tent_' + pt['team']] = m

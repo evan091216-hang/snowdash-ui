@@ -23,7 +23,7 @@ M = dict(
     roof=mat('Roof', hexc('#7a3420'), 0.7),
     door=mat('Door', hexc('#c8742e'), 0.6),
     frame=mat('Frame', hexc('#5a3118'), 0.7),
-    glass=mat('Glass', hexc('#9fd3f5'), 0.15, emit=hexc('#ffd58a'), emit_strength=0.6),
+    glass=mat('Glass', hexc('#ffcf86'), 0.2, emit=hexc('#ffb04a'), emit_strength=3.0),   # 창문 불빛(실내 등)
     stone=mat('Stone', hexc('#8b8f99'), 0.9),
     pine=mat('Pine', hexc('#2e6b45'), 0.85),
     pineDark=mat('PineDark', hexc('#235638'), 0.85),
@@ -95,12 +95,12 @@ for i in range(rows):
     z = LR + i * LR * 1.8
     for sy in (-1, 1):   # 앞/뒤 벽: X 방향 통나무
         zz = z + (LR * 0.9 if sy > 0 else 0)
-        p = cyl(LR, HW * 2 + 0.7, 9); bm_xform(p, loc=(0, sy * HD, zz), rot=(0, math.pi / 2, 0)); cab.add(p, 'log')
+        p = cyl(LR, HW * 2 + 0.7, 14); bm_xform(p, loc=(0, sy * HD, zz), rot=(0, math.pi / 2, 0)); cab.add(p, 'log')
         for sx in (-1, 1):
-            e = cyl(LR * 0.92, 0.02, 9); bm_xform(e, loc=(sx * (HW + 0.36), sy * HD, zz), rot=(0, math.pi / 2, 0)); cab.add(e, 'logEnd')
+            e = cyl(LR * 0.92, 0.02, 14); bm_xform(e, loc=(sx * (HW + 0.36), sy * HD, zz), rot=(0, math.pi / 2, 0)); cab.add(e, 'logEnd')
     for sx in (-1, 1):   # 옆 벽: Y 방향 통나무
         zz = z + LR * 0.9
-        p = cyl(LR, HD * 2 + 0.7, 9); bm_xform(p, loc=(sx * HW, 0, zz), rot=(math.pi / 2, 0, 0)); cab.add(p, 'log')
+        p = cyl(LR, HD * 2 + 0.7, 14); bm_xform(p, loc=(sx * HW, 0, zz), rot=(math.pi / 2, 0, 0)); cab.add(p, 'log')
 # 박공(삼각 벽)
 RIDGE = 2.5
 for sy in (-1, 1):
@@ -121,12 +121,15 @@ for side in (-1, 1):
     sl = math.hypot(EAVE_X, RIDGE + 0.35)
     p = box(sl + 0.2, EAVE_Y * 2 + 0.4, 0.22)
     bm_xform(p, loc=(cx, 0, HH + (RIDGE + 0.35) / 2 - 0.1), rot=(0, side * a, 0)); cab.add(p, 'roof')
-    sn = rounded_box(sl + 0.45, EAVE_Y * 2 + 0.9, 0.75, 0.3, 3)
-    for v in sn.verts:     # 눈 처마 아래로 살짝 늘어지게
-        v.co.z += noise.noise(v.co * 0.9) * 0.08
-        if v.co.z < 0 and abs(v.co.x) > sl / 2 - 0.2:
-            v.co.z -= 0.18
-    bm_xform(sn, loc=(cx + side * 0.05, 0, HH + (RIDGE + 0.35) / 2 + 0.35), rot=(0, side * a, 0)); cab.add(sn, 'snow')
+    # 두껍게 쌓인 눈(약 1 m): 잘게 나눠 바람에 깎인 굴곡 + 처마 끝에서 둥글게 말려 늘어짐
+    sn = rounded_box(sl + 0.55, EAVE_Y * 2 + 1.0, 1.0, 0.42, 4)
+    bmesh.ops.subdivide_edges(sn, edges=list(sn.edges), cuts=3, use_grid_fill=True)
+    for v in sn.verts:
+        v.co.z += noise.noise(v.co * 0.7) * 0.12 + noise.noise(v.co * 2.3) * 0.04
+        if v.co.z < 0.1 and abs(v.co.x) > sl / 2 - 0.35:     # 처마 쪽 늘어짐(cornice)
+            v.co.z -= 0.28 + 0.12 * noise.noise(v.co * 1.7)
+            v.co.x += math.copysign(0.12, v.co.x)
+    bm_xform(sn, loc=(cx + side * 0.05, 0, HH + (RIDGE + 0.35) / 2 + 0.45), rot=(0, side * a, 0)); cab.add(sn, 'snow')
 # 용마루 눈
 p = cyl(0.55, EAVE_Y * 2 + 0.9, 12); bm_xform(p, loc=(0, 0, HH + RIDGE + 0.62), rot=(math.pi / 2, 0, 0), scale=(1, 1, 0.7)); cab.add(p, 'snow')
 # 고드름(앞 처마)
@@ -139,6 +142,8 @@ for i in range(16):
 # 굴뚝
 ch = box(1.0, 1.0, 3.4); jitter(ch, 0.04, 3, 3.0); bm_xform(ch, loc=(-HW * 0.45, HD * 0.4, HH + 1.9)); cab.add(ch, 'stone')
 cs = rounded_box(1.35, 1.35, 0.45, 0.18); bm_xform(cs, loc=(-HW * 0.45, HD * 0.4, HH + 3.65)); cab.add(cs, 'snow')
+# 굴뚝 연기 위치 표시(빈 객체) → 게임이 이 자리에서 연기 입자를 피움
+SMOKE_LOCAL = Vector((-HW * 0.45, HD * 0.4, HH + 3.95))
 # 둥근 창(앞 박공)
 def porthole(loc, r, rot):
     ring = bmesh.new()
@@ -183,7 +188,9 @@ step = rounded_box(1.8, 0.9, 0.28, 0.1); bm_xform(step, rot=drot); bm_xform(step
 
 CAB_LOC = Vector((5.0, 14.5, 0.0))
 CAB_ROT = math.atan2(-CAB_LOC.x, CAB_LOC.y) * 0.6
-cab.done('Cabin', Matrix.Translation((CAB_LOC.x, CAB_LOC.y, ground_h(CAB_LOC.x, CAB_LOC.y) - 0.1)) @ Matrix.Rotation(CAB_ROT, 4, 'Z') @ Matrix.Diagonal((1.15, 1.15, 1.15, 1)))
+CAB_M = Matrix.Translation((CAB_LOC.x, CAB_LOC.y, ground_h(CAB_LOC.x, CAB_LOC.y) - 0.1)) @ Matrix.Rotation(CAB_ROT, 4, 'Z') @ Matrix.Diagonal((1.15, 1.15, 1.15, 1))
+cab.done('Cabin', CAB_M)
+_e = bpy.data.objects.new('Chimney_Smoke', None); _e.location = CAB_M @ SMOKE_LOCAL; C.objects.link(_e)
 door_world = Matrix.Translation(CAB_LOC) @ Matrix.Rotation(CAB_ROT, 4, 'Z') @ Matrix.Diagonal((1.15, 1.15, 1.15, 1)) @ (dl + Vector((math.cos(DA), math.sin(DA), 0)) * 0.6)
 
 # ---------------- 나무 길(판자) ----------------

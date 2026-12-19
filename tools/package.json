@@ -1,0 +1,10 @@
+{
+  "name": "snowdash-tools",
+  "private": true,
+  "type": "module",
+  "description": "개발용 도구: 스크린샷, 텍스처 KTX2 압축",
+  "dependencies": {
+    "ktx2-encoder": "0.6.0",
+    "pngjs": "^7.0.0"
+  }
+}

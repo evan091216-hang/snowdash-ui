@@ -6,6 +6,7 @@ import { OrbitControls } from '../vendor/OrbitControls.js';
 import { CSM } from '../vendor/csm/CSM.js';
 import { buildTrackScene } from '../track/trackMesh.js';
 import { hasImage } from './teams.js';
+import { loadTextures, textureHook } from './textures.js';
 import { Q, U, createAtmosphere, gradeMaterial, sunDir, sectorFog, SUN_COLOR, SKY_FILL, GROUND_FILL } from './gfx.js';
 
 const v3 = a => new THREE.Vector3(a[0], a[1], a[2]);
@@ -17,7 +18,8 @@ export async function createScene(canvas, track, settings, { course = null, lobb
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = EXPOSURE;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const atm = await createAtmosphere(renderer);
+  const [atm, tex] = await Promise.all([createAtmosphere(renderer), loadTextures(renderer, q.tex)]);
+  const texFor = m => textureHook(m, tex, { macro: q.tex > 256 });
   const SUN = sunDir();
   U.uSunDir.value.copy(SUN);
 
@@ -56,7 +58,7 @@ export async function createScene(canvas, track, settings, { course = null, lobb
   const prep = (root, csmRef) => root.traverse(o => {
     if (!o.isMesh) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
-    mats.forEach(m => gradeMaterial(m, { csm: csmRef }));
+    mats.forEach(m => gradeMaterial(m, { csm: csmRef, texFor }));
     if (NO_SHADOW.test(o.name)) { o.castShadow = false; o.receiveShadow = false; return; }
     o.receiveShadow = true;
     const foliage = mats.some(m => m.userData.kind === 'foliage');
@@ -98,13 +100,37 @@ export async function createScene(canvas, track, settings, { course = null, lobb
   if (lobbyModel) {
     lobbyModel.traverse(o => {
       if (!o.isMesh) return;
-      (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => gradeMaterial(m));
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => gradeMaterial(m, { texFor }));
       if (/Clouds|Mountains/.test(o.name)) { o.castShadow = false; o.receiveShadow = false; } else { o.castShadow = true; o.receiveShadow = true; }
     });
     lobby.add(lobbyModel);
   } else {
-    const g = new THREE.Mesh(new THREE.CircleGeometry(400, 48).rotateX(-Math.PI / 2), gradeMaterial(new THREE.MeshStandardMaterial({ name: 'Snow' })));
+    const g = new THREE.Mesh(new THREE.CircleGeometry(400, 48).rotateX(-Math.PI / 2), gradeMaterial(new THREE.MeshStandardMaterial({ name: 'Snow' }), { texFor }));
     g.receiveShadow = true; lobby.add(g);
+  }
+  // 굴뚝 연기: Blender 가 남긴 Chimney_Smoke 위치에서 부드러운 연기 입자가 피어오름
+  const smoke = [];
+  const smokeAt = lobbyModel?.getObjectByName('Chimney_Smoke');
+  if (smokeAt) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c2 = cv.getContext('2d');
+    const gr = c2.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    c2.fillStyle = gr; c2.fillRect(0, 0, 64, 64);
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    const base = smokeAt.getWorldPosition(new THREE.Vector3());
+    for (let i = 0; i < 26; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, color: '#dfe4ea', transparent: true, depthWrite: false, opacity: 0 }));
+      sp.userData = { age: i / 26 * 7, life: 7, seed: Math.random() * 10 }; sp.renderOrder = 5; lobby.add(sp); smoke.push(sp);
+    }
+    smoke.base = base;
+  }
+  function updateSmoke(dt) {
+    for (const sp of smoke) {
+      const u = sp.userData; u.age += dt; if (u.age > u.life) { u.age -= u.life; u.seed = Math.random() * 10; }
+      const k = u.age / u.life;
+      sp.position.set(smoke.base.x + k * 5.5 + Math.sin(u.seed + u.age * 0.8) * 0.4 * k, smoke.base.y + k * 9, smoke.base.z + Math.cos(u.seed) * 0.6 * k);
+      const sz = 0.7 + k * 4.2; sp.scale.set(sz, sz, 1);
+      sp.material.opacity = Math.min(1, k * 6) * (1 - k) * 0.55;
+    }
   }
   let active = 'lobby';
   const setView = v => { active = v; };
@@ -194,6 +220,7 @@ export async function createScene(canvas, track, settings, { course = null, lobb
       snowG.attributes.position.needsUpdate = true;
     }
     T.update(time);
+    if (active === 'lobby' && smoke.length) updateSmoke(dt);
     const sc = active === 'lobby' ? lobby : scene;
     if (snow.parent !== sc) sc.add(snow);
     if (hooks.render) hooks.render(sc, cam, dt); else renderer.render(sc, cam);
