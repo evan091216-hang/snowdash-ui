@@ -20,6 +20,7 @@ export const SETS = {
 const KIND_SET = { snow: 'snow', road: 'packed', ice: 'ice', rock: 'rock', bark: 'bark', log: 'log' };
 
 export async function loadTextures(renderer, size = 512) {
+  if (globalThis.TEXTURE_PNG) return loadPng(renderer);   // KTX2 를 못 올리는 곳(웹 공유 페이지 등)용: assets/textures/png512/*.png
   let loader;
   try {
     const { KTX2Loader } = await import('../vendor/loaders/KTX2Loader.js');
@@ -28,13 +29,26 @@ export async function loadTextures(renderer, size = 512) {
   const out = {}, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   await Promise.all(Object.keys(SETS).map(async k => {
     try {
-      const [a, n] = await Promise.all(['albedo', 'normal'].map(m => loader.loadAsync(`assets/textures/${size}/${k}_${m}.ktx2`)));
+      const [a, n] = await Promise.all(['albedo', 'normal'].map(m => loader.loadAsync(globalThis.ASSET_URLS?.[`assets/textures/${size}/${k}_${m}.ktx2`] || `assets/textures/${size}/${k}_${m}.ktx2`)));
       for (const t of [a, n]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; }
       a.colorSpace = THREE.SRGBColorSpace; n.colorSpace = THREE.NoColorSpace;
       out[k] = { albedo: a, normal: n };
     } catch (e) { console.warn('[텍스처] 없음:', k, size); }
   }));
   loader.dispose();
+  return Object.keys(out).length ? out : null;
+}
+
+async function loadPng(renderer) {
+  const L = new THREE.TextureLoader(), out = {}, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  await Promise.all(Object.keys(SETS).map(async k => {
+    try {
+      const [a, n] = await Promise.all(['albedo', 'normal'].map(m => L.loadAsync(`assets/textures/png512/${k}_${m}.png`)));
+      for (const t of [a, n]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = false; t.premultiplyAlpha = false; t.needsUpdate = true; }
+      a.colorSpace = THREE.SRGBColorSpace; n.colorSpace = THREE.NoColorSpace;
+      out[k] = { albedo: a, normal: n };
+    } catch (e) { console.warn('[텍스처] PNG 없음:', k); }
+  }));
   return Object.keys(out).length ? out : null;
 }
 

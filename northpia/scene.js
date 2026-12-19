@@ -248,5 +248,5 @@ export async function createScene(canvas, track, settings, { course = null, lobb
 }
 
 // ---------- 썰매/크루 표시 ----------
-// 2D 이미지 판(빌보드)은 쓰지 않음: GLB(models/<id>.glb, models/sled_<id>.glb) 또는 임시 3D 모형 → avatar.js
+// avatar.js: GLB(models/<id>.glb, models/sled_<id>.glb) → 원래 턴어라운드 이미지 → 임시 3D 모형 순서로 표시
 export { createVisual, STATES } from './avatar.js';

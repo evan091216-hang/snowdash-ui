@@ -2,7 +2,11 @@
 //   const T = await loadCourseModel(THREE, track);   // { group, update(time), setStartLight(key), source: 'blender' }
 // 정적인 지형·도로·기믹·스타디움은 GLB, 움직이는 것(에너지 픽업, 눈사태 눈덩이)은 여기서 만듭니다.
 // 파일이 없거나 읽지 못하면 null 을 돌려주니, 호출하는 쪽에서 buildTrackScene(절차적 메시)으로 대체하세요.
+// 파일을 다른 주소에 올려 둔 경우(예: 웹 공유 페이지) window.ASSET_URLS = { 'models/…glb': '실제 주소' } 로 바꿔 부를 수 있음
+export const assetUrl = p => globalThis.ASSET_URLS?.[p] || p;
+
 export async function loadCourseModel(THREE, track, url = 'models/course_northpia.glb') {
+  url = assetUrl(url);
   let gltf;
   try {
     const { GLTFLoader } = await import('../vendor/loaders/GLTFLoader.js');
@@ -63,6 +67,7 @@ export async function loadCourseModel(THREE, track, url = 'models/course_northpi
 
 // 로비 배경(models/lobby_village.glb). 실패하면 null.
 export async function loadLobbyModel(THREE, url = 'models/lobby_village.glb') {
+  url = assetUrl(url);
   try {
     const { GLTFLoader } = await import('../vendor/loaders/GLTFLoader.js');
     const { MeshoptDecoder } = await import('../vendor/libs/meshopt_decoder.module.js');

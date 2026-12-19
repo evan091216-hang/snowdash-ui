@@ -43,6 +43,8 @@ page.on('pageerror', e => console.log('[pageerror]', e.message));
 await page.addInitScript(q => {
   try { const k = 'northpia_profile_v1'; const d = JSON.parse(localStorage.getItem(k) || '{}'); d.settings = { ...(d.settings || {}), quality: q, snow: true }; localStorage.setItem(k, JSON.stringify(d)); } catch (e) {}
 }, QUALITY);
+// TEXTURE_PNG=1: 웹 공유 페이지처럼 KTX2 대신 PNG 텍스처(assets/textures/png512)로 확인
+if (process.env.TEXTURE_PNG) await page.addInitScript(() => { window.TEXTURE_PNG = true; });
 await page.goto(`http://localhost:${port}/lobby.html`);
 await page.waitForFunction(() => window.Northpia && !document.getElementById('load'), null, { timeout: 300000, polling: 1000 });
 const frames = n => page.evaluate(n => new Promise(r => { let i = 0; const f = () => (++i >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
