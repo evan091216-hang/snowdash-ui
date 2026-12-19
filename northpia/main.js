@@ -53,13 +53,13 @@ let show = [];
 async function buildShowcase() {
   show.forEach(v => S.lobby.remove(v.group)); show = [];
   const t = teamById(D.team);
-  const sled = await createVisual(S, t.sled.img, { height: 1.9, model: t.sled.model, label: t.sled.name, color: t.color, kind: 'sled', riders: 0 });
+  const sled = await createVisual(S, t.sled.img, { height: 1.9, model: t.sled.model, label: t.sled.name, color: t.color });
   sled.setHeading(F, Rt); sled.group.position.copy(showPos); sled.base = showPos.clone(); sled.bob = true;
   S.lobby.add(sled.group); show.push(sled);
   for (let i = 0; i < t.crew.length; i++) {
     const c = t.crew[i];
-    // 크루: models/<img>.glb 가 있으면 3D 모델, 없으면 임시 3D 모형 (2D 이미지 판은 쓰지 않음)
-    const v = await createVisual(S, c.img, { height: 1.25, kind: 'char', model: c.model, color: t.color });
+    if (!(await hasImage(c.img))) continue;
+    const v = await createVisual(S, c.img, { height: 1.25 });
     v.setHeading(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0));
     v.group.position.set(i === 0 ? -2.7 : 2.7, STAGE_Y, 1.0); S.lobby.add(v.group); show.push(v);
   }

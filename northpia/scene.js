@@ -237,7 +237,8 @@ export async function createScene(canvas, track, settings, { course = null, lobb
     obj.traverse(o => {
       if (!o.isMesh && !o.isSkinnedMesh) return;
       (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => gradeMaterial(m, { csm }));
-      o.castShadow = true; o.receiveShadow = true;
+      const flat = o.name === 'ContactShadow' || o.userData.noShadow;   // 접지 그림자 판은 그림자를 만들지도 받지도 않음
+      o.castShadow = !flat; o.receiveShadow = !flat;
     });
     return obj;
   }
