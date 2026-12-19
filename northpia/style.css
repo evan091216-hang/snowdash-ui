@@ -1,0 +1,214 @@
+:root{--ink:#0f2740;--sky:#2b8fd6;--gold:#ffc83a;--orange:#ff8a1e;--hot:#ff4b2b;--glass:rgba(255,255,255,.28);--glass2:rgba(255,255,255,.55);--edge:rgba(255,255,255,.65);--team:#e8392b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:#a9cdf0;user-select:none}
+h1,h2,h3,.disp{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#5d9be0,#ffd39a);z-index:50;font:400 30px "Black Han Sans";color:#fff;text-shadow:0 3px 0 rgba(0,40,90,.4);transition:opacity .6s}
+#load small{display:block;font:700 14px "Noto Sans KR";text-align:center;opacity:.9;margin-top:6px}
+.glass{background:var(--glass);border:1.5px solid var(--edge);backdrop-filter:blur(12px) saturate(1.3);-webkit-backdrop-filter:blur(12px) saturate(1.3);box-shadow:0 8px 24px rgba(15,39,64,.18),inset 0 1px 0 rgba(255,255,255,.6);border-radius:18px}
+
+/* ===== 로비 오버레이 ===== */
+#lobby{position:fixed;inset:0;pointer-events:none;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:14px 16px;gap:12px;transition:opacity .5s}
+#lobby>*{pointer-events:auto}
+body.racing #lobby,body.flying #lobby{opacity:0;pointer-events:none}
+body.racing #lobby>*,body.flying #lobby>*{pointer-events:none}
+.topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:12px}
+.prof{display:flex;align-items:center;gap:12px;padding:8px 18px 8px 8px;justify-self:start;color:var(--ink);text-align:start}
+.prof .ava{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff,#bfe3f7);border:3px solid #fff;overflow:hidden;display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.18);flex:none}
+.prof .ava img{width:118%;max-width:none;margin-top:18%}
+.prof .lv{font:400 15px "Black Han Sans";color:#e09000;text-shadow:0 1px 0 #fff}
+.prof b{display:block;font-size:16px;line-height:1.2;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.xp{width:150px;height:9px;border-radius:5px;background:rgba(15,39,64,.25);overflow:hidden;margin-top:4px}
+.xp i{display:block;height:100%;background:linear-gradient(90deg,#ffd34d,#ff9f1a);border-radius:5px}
+.logo{text-align:center;padding-top:2px;pointer-events:none}
+.logo small{display:block;font:italic 900 13px "Noto Sans KR";letter-spacing:.04em;color:#fff;text-shadow:0 2px 0 #1d5fa0}
+.logo h1{font-size:clamp(30px,3.6vw,46px);color:#ffd23f;-webkit-text-stroke:2px #154f8c;paint-order:stroke fill;text-shadow:0 4px 0 #154f8c,0 8px 16px rgba(10,40,80,.35);line-height:.98}
+.logo h1 span{display:block;color:#fff}
+.res-row{display:flex;gap:8px;justify-self:end;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;border-radius:99px;font:900 17px "Noto Sans KR";font-variant-numeric:tabular-nums;color:var(--ink);min-height:44px}
+.pill .ico{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none}
+.pill .ico svg{width:18px;height:18px}
+.pill .add{width:28px;height:28px;border-radius:50%;background:linear-gradient(#ffd34d,#ff9f1a);color:#fff;font-weight:900;display:grid;place-items:center;box-shadow:0 2px 0 #c46d00}
+.rbtn{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.rbtn svg{width:22px;height:22px}
+.rbtn.off svg{opacity:.45}
+.mid{display:grid;grid-template-columns:minmax(0,250px) 1fr;align-items:start;pointer-events:none}
+.menu{display:flex;flex-direction:column;gap:12px;pointer-events:auto;margin-top:2vh}
+.mbtn{display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:start;font:900 17px/1.2 "Noto Sans KR";color:var(--ink);min-height:68px;transition:transform .12s,background .2s}
+.mbtn:hover{transform:translateX(4px);background:var(--glass2)}
+.mbtn .mi{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.mbtn .mi svg{width:26px;height:26px}
+.bottom{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:12px}
+.modes{display:flex;padding:5px;border-radius:99px;justify-self:start}
+.modes button{padding:10px 24px;border-radius:99px;font:900 17px "Noto Sans KR";min-height:46px;color:var(--ink)}
+.modes button.on{background:linear-gradient(#ffd34d,#ffa21a);box-shadow:0 3px 0 #c46d00;color:#5a2d00}
+.sel{display:flex;align-items:center;gap:10px}
+.selbox{padding:8px 16px 10px;text-align:center;min-width:300px}
+.selbox b{display:block;font:900 15px "Noto Sans KR";margin-bottom:6px}
+.selbox b span{color:var(--team)}
+.st3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:12px;font-weight:700}
+.st3 div{display:flex;align-items:center;gap:6px}
+.st3 i{flex:1;height:7px;border-radius:4px;background:rgba(15,39,64,.2);overflow:hidden;display:block}
+.st3 i b{display:block;height:100%;background:linear-gradient(90deg,#ffd34d,#ff9f1a);margin:0}
+.chg{padding:10px 16px;font:900 15px "Noto Sans KR";min-height:46px}
+.play{justify-self:end;position:relative;width:min(260px,100%);min-height:92px;border-radius:22px;background:linear-gradient(160deg,#ffd75a,#ff9a1a 60%,#ff7a12);box-shadow:0 7px 0 #b85a00,0 12px 26px rgba(160,80,0,.4),inset 0 2px 0 rgba(255,255,255,.6);color:#fff;text-align:start;padding:12px 70px 12px 24px;overflow:hidden;transition:transform .1s}
+.play::before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(rgba(255,255,255,.14) 0 25%,transparent 0 50%) 0 0/26px 26px;mask:linear-gradient(90deg,transparent 40%,#000);opacity:.9}
+.play b{position:relative;display:block;font:400 34px/1 "Black Han Sans";text-shadow:0 3px 0 #c45f00}
+.play span{position:relative;font:900 18px "Noto Sans KR";letter-spacing:.08em;color:#7a3600;opacity:.85}
+.play svg{position:absolute;right:18px;top:50%;width:42px;height:42px;transform:translateY(-50%);stroke:#fff;stroke-width:4}
+.play:hover{transform:translateY(-2px)}
+.play:active{transform:translateY(4px);box-shadow:0 3px 0 #b85a00}
+.play[disabled]{filter:grayscale(.6);cursor:wait}
+.dragHint{position:fixed;left:50%;top:62%;transform:translateX(-50%);font:700 13px "Noto Sans KR";color:#fff;background:rgba(15,39,64,.5);padding:4px 12px;border-radius:99px;pointer-events:none;transition:opacity .5s}
+body.racing .dragHint,body.flying .dragHint,.dragHint.hide{opacity:0}
+
+/* ===== 모달 ===== */
+.ov{position:fixed;inset:0;display:none;place-items:center;background:rgba(15,39,64,.28);z-index:20;padding:16px}
+.ov.on{display:grid;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal{width:min(860px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden;background:rgba(255,255,255,.62);border:1.5px solid var(--edge);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-radius:24px;box-shadow:0 24px 60px rgba(15,39,64,.35)}
+.modal header{display:flex;align-items:center;gap:10px;padding:16px 20px 10px}
+.modal header h2{font-size:30px;flex:1}
+.x{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.7);font-size:20px;font-weight:900}
+.modal .body{padding:6px 20px 20px;overflow:auto}
+.teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tc{position:relative;background:rgba(255,255,255,.7);border-radius:18px;padding:10px 10px 12px;text-align:start;border:3px solid transparent;display:flex;flex-direction:column;gap:6px}
+.tc.on{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent)}
+.tc .crew{height:150px;display:flex;align-items:flex-end;justify-content:center;gap:2px;background:linear-gradient(color-mix(in srgb,var(--c) 22%,#fff),#fff);border-radius:12px;overflow:hidden}
+.tc .crew img{max-height:140px;width:auto;max-width:50%}
+.tc .crew .ph{flex:1;align-self:stretch;display:grid;place-items:center;text-align:center;font-size:12px;font-weight:700;color:#5d7186;padding:6px}
+.tc b{font-size:15px}
+.tc small{font-weight:700;color:var(--c);font-size:12.5px}
+.tc .lvb{position:absolute;top:14px;right:14px;background:var(--ink);color:#fff;font:900 12px "Noto Sans KR";padding:2px 8px;border-radius:99px}
+.tdet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px;background:rgba(255,255,255,.7);border-radius:18px;padding:16px}
+.tdet h3{font-size:24px;color:var(--team)}
+.tdet .who{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.tdet .who span{background:rgba(15,39,64,.08);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700}
+.perk{background:color-mix(in srgb,var(--team) 12%,#fff);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700}
+.sledimg{height:120px;display:grid;place-items:center;background:linear-gradient(#e6f3fc,#fff);border-radius:12px;margin-bottom:10px}
+.sledimg img{max-height:110px;max-width:100%;width:auto}
+.sledimg .ph{font-size:13px;font-weight:700;color:#5d7186;text-align:center;padding:10px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:4.2em 1fr 3em;align-items:center;gap:8px;font-size:13.5px;font-weight:700}
+.bar i{height:10px;border-radius:5px;background:rgba(15,39,64,.12);overflow:hidden;display:block}
+.bar i b{display:block;height:100%;background:linear-gradient(90deg,#ffd34d,#ff9f1a);transition:width .4s}
+.bar output{text-align:end;font-variant-numeric:tabular-nums;opacity:.7}
+.lvrow{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.lvdots{display:flex;gap:3px}
+.lvdots i{width:14px;height:14px;border-radius:4px;background:rgba(15,39,64,.15)}
+.lvdots i.on{background:linear-gradient(#ffd34d,#ff9f1a)}
+.gbtn{background:linear-gradient(#ffd34d,#ffa21a);box-shadow:0 4px 0 #c46d00;color:#5a2d00;font:900 15px "Noto Sans KR";padding:10px 16px;border-radius:14px;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.gbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #c46d00}
+.gbtn[disabled]{filter:grayscale(1);opacity:.6;cursor:default}
+.bbtn{background:var(--ink);color:#fff;font:900 15px "Noto Sans KR";padding:10px 18px;border-radius:14px;min-height:44px}
+.secs{display:grid;gap:10px}
+.sec{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:14px;align-items:center;background:rgba(255,255,255,.72);border-radius:16px;padding:12px 14px;border-left:6px solid var(--c)}
+.sec .no{font:400 30px "Black Han Sans";color:var(--c);text-align:center}
+.sec h3{font-size:20px}
+.sec p{margin:2px 0 6px;font-size:14px;color:#33485e}
+.sec .tags{display:flex;gap:6px;flex-wrap:wrap}
+.sec .tags span{font-size:12px;font-weight:700;background:rgba(15,39,64,.08);border-radius:99px;padding:2px 9px}
+.sec .tags span.hz{background:#ffe3dc;color:#b8301a}
+.diff{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
+.diff i{width:9px;height:9px;border-radius:2px;background:rgba(15,39,64,.15)}
+.diff i.on{background:var(--hot)}
+.sec .done{font-size:12px;font-weight:900;color:#3e9a3a}
+.tabs{display:flex;gap:6px;background:rgba(255,255,255,.6);padding:4px;border-radius:14px;margin-bottom:12px;width:max-content;max-width:100%}
+.tabs button{padding:8px 16px;border-radius:10px;font-weight:900;min-height:40px}
+.tabs button.on{background:var(--ink);color:#fff}
+table.rk{width:100%;border-collapse:collapse;background:rgba(255,255,255,.72);border-radius:14px;overflow:hidden;font-variant-numeric:tabular-nums}
+.rk th,.rk td{padding:10px 12px;text-align:start;font-size:14px}
+.rk th{font-size:12px;opacity:.65}
+.rk tr+tr td{border-top:1px solid rgba(15,39,64,.08)}
+.rk .n{font:400 20px "Black Han Sans";width:2.4em}
+.rk .none{opacity:.45}
+.ch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:rgba(255,255,255,.72);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.ch small{opacity:.7;font-size:13px}
+.ch .pb{grid-column:1/-1;height:8px;border-radius:4px;background:rgba(15,39,64,.12);overflow:hidden}
+.ch .pb i{display:block;height:100%;background:var(--sky)}
+.ch button{grid-row:1/3;grid-column:2}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;background:rgba(255,255,255,.72);border-radius:14px;padding:14px 16px;font-size:14.5px}
+.keys kbd{background:var(--ink);color:#fff;border-radius:7px;padding:2px 9px;font:700 13px "Noto Sans KR";justify-self:start;white-space:nowrap}
+.set{display:grid;gap:10px;background:rgba(255,255,255,.72);border-radius:14px;padding:14px 16px;margin-top:12px}
+.set label,.set .r{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700;font-size:15px;min-height:40px}
+.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
+.set input[type=range]{width:180px;accent-color:var(--hot)}
+.set select{font:inherit;font-size:16px;padding:6px 10px;border-radius:10px;border:2px solid #d6e4ef;background:#fff;color:var(--ink);min-height:40px}
+.note{font-size:12.5px;opacity:.65;margin-top:10px}
+
+/* ===== 인게임 HUD ===== */
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff}
+#hud .hp{position:absolute;background:rgba(15,39,64,.72);border-radius:16px;padding:8px 14px;backdrop-filter:blur(4px)}
+.hpos{top:14px;left:14px;display:flex;align-items:flex-end;gap:4px}
+.hpos .n{font:400 58px/1 "Black Han Sans";color:var(--gold)}
+.hpos .of{font:400 22px "Black Han Sans";opacity:.8;padding-bottom:5px}
+.htime{top:90px;left:14px;min-width:150px}
+.htime b{display:block;font:400 18px "Black Han Sans"}
+.htime span{font:900 22px "Noto Sans KR";font-variant-numeric:tabular-nums}
+.htime small{display:block;font-size:12px;opacity:.75}
+.cast{position:absolute;top:14px;left:50%;transform:translate(-50%,-12px);width:min(560px,calc(100% - 420px));min-width:260px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.9);color:var(--ink);border-radius:16px;padding:8px 14px 8px 8px;box-shadow:0 6px 18px rgba(0,0,0,.2);opacity:0;transition:.3s}
+.cast.on{opacity:1;transform:translate(-50%,0)}
+.cast .who{flex:none;font:900 13px "Noto Sans KR";color:#fff;padding:5px 10px;border-radius:10px;background:#2b8fd6}
+.cast .who[data-who=b]{background:#e8762b}
+.cast .txt{font-weight:700;font-size:15px}
+.cast .mic{font:900 10px "Noto Sans KR";color:#b8301a;letter-spacing:.06em;flex:none}
+.hmini{top:14px;right:14px;width:190px;padding:6px!important}
+.hmini svg{width:100%;height:142px;display:block}
+.hmini small{position:absolute;left:10px;top:6px;font:900 12px "Noto Sans KR";opacity:.85}
+.hspd{right:14px;bottom:14px;width:220px;text-align:center;padding:10px 14px 12px!important}
+.hspd svg{width:100%;height:110px;display:block}
+.hspd .kmh{font:400 42px/1 "Black Han Sans";margin-top:-54px;font-variant-numeric:tabular-nums}
+.hspd small{display:block;font-size:12px;opacity:.75;margin-bottom:8px}
+.hb{height:14px;border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden}
+.hb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5fa2,#ffc83a)}
+.hbl{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-top:4px;opacity:.85}
+.hkeys{left:14px;bottom:14px;font-size:12.5px;line-height:1.8}
+.hkeys kbd{background:#fff;color:var(--ink);border-radius:4px;padding:0 6px;font:700 11.5px "Noto Sans KR"}
+.secb{position:absolute;top:84px;left:50%;transform:translate(-50%,-16px);background:rgba(15,39,64,.82);border-radius:14px;padding:6px 24px 8px;text-align:center;border-bottom:4px solid var(--sc,#fff);opacity:0;transition:.4s}
+.secb.on{opacity:1;transform:translate(-50%,0)}
+.secb small{display:block;font:900 12px "Noto Sans KR";color:var(--sc)}
+.secb b{font:400 26px "Black Han Sans"}
+#nav{position:absolute;top:32%;left:50%;transform:translateX(-50%);font:400 46px "Black Han Sans";color:var(--gold);text-shadow:0 3px 0 var(--ink),0 0 18px rgba(0,0,0,.4);animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{opacity:.4}}
+#stun{position:absolute;top:44%;left:50%;transform:translateX(-50%);font:400 30px "Black Han Sans";background:var(--hot);padding:4px 18px;border-radius:12px}
+#warn{position:absolute;top:24%;left:0;right:0;text-align:center;font:400 54px "Black Han Sans";text-shadow:0 4px 0 var(--hot),0 0 20px rgba(0,0,0,.3);opacity:0}
+#warn.on{animation:warn 1.2s ease-out}
+@keyframes warn{0%{opacity:0;transform:scale(1.6)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+#count{position:absolute;inset:0;display:grid;place-items:center;font:400 min(30vw,220px) "Black Han Sans";color:#fff;text-shadow:0 8px 0 var(--hot);opacity:0}
+#count.go{animation:cnt .85s ease-out}
+@keyframes cnt{0%{opacity:0;transform:scale(2)}25%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+.touch{position:absolute;bottom:150px;left:0;right:0;display:none;justify-content:space-between;padding:0 16px;pointer-events:none}
+.touch div{display:flex;gap:10px;pointer-events:auto}
+.touch button{width:64px;height:64px;border-radius:50%;background:rgba(15,39,64,.55);color:#fff;font:900 15px "Noto Sans KR";touch-action:none}
+@media (pointer:coarse){.touch{display:flex}.hkeys{display:none}}
+.pbtn{top:14px;right:216px;width:48px;height:48px;pointer-events:auto;font-size:18px;font-weight:900;display:grid;place-items:center;padding:0!important;color:#fff}
+.box{background:rgba(255,255,255,.75);border-radius:16px;padding:14px;text-align:center}
+.box .big{font:400 52px "Black Han Sans";margin:6px 0}
+table.res{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+.res td{padding:8px 10px;text-align:start;border-top:1px solid rgba(15,39,64,.1)}
+.res tr.me td{background:#fff1c2;font-weight:900}
+.rw{font:900 18px "Noto Sans KR";color:#c46d00}
+.sm{font-size:13px;opacity:.7}
+.foot{display:flex;gap:10px;justify-content:center;padding:0 20px 20px;flex-wrap:wrap}
+
+@media(max-width:900px){
+  .topbar{grid-template-columns:1fr auto}.logo{display:none}
+  .mid{grid-template-columns:minmax(0,200px) 1fr}.mbtn{font-size:14px;min-height:56px;padding:8px 10px}.mbtn .mi{width:38px;height:38px}
+  .bottom{grid-template-columns:1fr auto;grid-template-areas:"sel sel" "modes play"}
+  .sel{grid-area:sel;justify-self:center}.modes{grid-area:modes}.play{grid-area:play;min-height:74px;width:200px}.play b{font-size:26px}
+  .teams{grid-template-columns:repeat(2,minmax(0,1fr))}.tdet{grid-template-columns:1fr}
+  .cast{width:calc(100% - 28px);top:auto;bottom:150px}
+}
+@media(max-width:560px){
+  .topbar{grid-template-columns:1fr}.res-row{justify-self:start;justify-content:flex-start}.prof b{white-space:nowrap}
+  .xp{width:90px}.prof .ava{width:46px;height:46px}.pill{font-size:14px}.res-row .rbtn:nth-last-child(-n+1){display:none}
+  .mid{grid-template-columns:1fr}.menu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .selbox{min-width:0}.modes button{padding:8px 14px}
+  .hmini{width:130px}.hmini svg{height:96px}.hspd{width:170px}.pbtn{right:150px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* 로비 ↔ 코스 전환 페이드 */
+#fade{position:fixed;inset:0;background:#f4faff;opacity:0;pointer-events:none;transition:opacity .4s ease;z-index:40}
+#fade.on{opacity:1}

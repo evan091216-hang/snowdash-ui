@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>노스피아 트랙 뷰어</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe6f5;font:15px/1.5 "Noto Sans KR",system-ui,sans-serif;color:#0f2740}
+canvas{display:block}
+.p{position:absolute;background:rgba(15,39,64,.82);color:#fff;border-radius:14px;padding:12px 14px;backdrop-filter:blur(4px)}
+#info{top:14px;left:14px;width:300px}
+#info h1{font:400 26px/1.1 "Black Han Sans",sans-serif;margin:0 0 4px}
+#info .en{opacity:.7;font-size:13px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:10px 0 0;font-size:13.5px}
+#info dt{opacity:.7}#info dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+#nav{top:14px;right:14px;display:flex;flex-direction:column;gap:8px;width:220px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 12px;min-height:40px;cursor:pointer;background:#fff;color:#0f2740}
+button.on{background:#ff4b2b;color:#fff}
+button:focus-visible{outline:3px solid #ffc83a;outline-offset:2px}
+label{font-size:13px;font-weight:700;display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:#ff4b2b}
+#strip{left:14px;right:14px;bottom:14px;padding:8px;display:flex;gap:4px}
+#strip button{flex:var(--w);padding:6px 4px;font-size:12.5px;line-height:1.2;background:var(--c);color:#fff;min-height:44px;opacity:.75;position:relative;overflow:hidden;text-overflow:ellipsis}
+#strip button.on{opacity:1;outline:3px solid #fff}
+#cursor{position:absolute;top:0;bottom:0;width:3px;background:#fff;pointer-events:none}
+#strip{position:absolute}
+#load{position:absolute;inset:0;display:grid;place-items:center;font:400 28px "Black Han Sans";color:#0f2740}
+#warn{position:absolute;top:40%;left:50%;transform:translateX(-50%);font:400 32px "Black Han Sans";color:#fff;background:#ff4b2b;padding:8px 22px;border-radius:12px;display:none}
+@media(max-width:700px){#info{width:auto;right:14px}#info dl{display:none}#nav{top:auto;bottom:80px;width:180px}#strip button{font-size:0}#strip button b{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="load">트랙 생성 중…</div>
+<div class="p" id="info">
+  <h1 id="sName">-</h1><div class="en" id="sEn"></div>
+  <dl>
+    <dt>진행률 t</dt><dd id="vT">0</dd>
+    <dt>거리</dt><dd id="vS">0 m</dd>
+    <dt>고도</dt><dd id="vY">0 m</dd>
+    <dt>경사</dt><dd id="vSlope">0°</dd>
+    <dt>트랙 폭</dt><dd id="vW">0 m</dd>
+    <dt>뱅킹</dt><dd id="vRoll">0°</dd>
+    <dt>노면</dt><dd id="vSurf">-</dd>
+    <dt>마찰 계수</dt><dd id="vFric">-</dd>
+    <dt>안개</dt><dd id="vFog">-</dd>
+    <dt>BGM</dt><dd id="vBgm">-</dd>
+  </dl>
+</div>
+<div class="p" id="nav">
+  <button id="bPlay" class="on">▶ 주행 미리보기</button>
+  <button id="bCam">카메라: 추적</button>
+  <label>주행 속도 <span id="oSpd">45 m/s</span></label>
+  <input type="range" id="rSpd" min="5" max="120" value="45">
+  <button id="bFog" class="on">섹터 안개 적용</button>
+</div>
+<div id="warn"></div>
+<div class="p" id="strip"><div id="cursor"></div></div>
+
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from '../vendor/OrbitControls.js';
+import { TrackRuntime } from './track.js';
+import { buildTrackScene } from './trackMesh.js';
+import { loadCourseModel } from './courseModel.js';
+
+const $ = id => document.getElementById(id);
+const data = await (await fetch('./trackData.json')).json();
+const track = new TrackRuntime(data);
+window.track = track;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xbfe3f7);
+scene.fog = new THREE.Fog(0xdceefa, 250, 2200);
+const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.5, 12000);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9fc3dd, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(800, 1200, 400); scene.add(sun);
+
+// Blender 코스(models/course_northpia.glb)가 있으면 그것을, 없으면 절차적 메시를 보여줌
+const { group, update, setStartLight } = (await loadCourseModel(THREE, track, '../models/course_northpia.glb')) || buildTrackScene(THREE, track);
+scene.add(group);
+$('load').remove();
+
+// 썰매 대용 마커
+const sled = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 3.2), new THREE.MeshStandardMaterial({ color: 0xff4b2b }));
+scene.add(sled);
+
+const controls = new OrbitControls(cam, renderer.domElement); controls.enabled = false;
+
+// 섹터 스트립
+const sc = ['#ff4b2b', '#3e9a3a', '#2a8fd6', '#8c7bd6', '#8a96a3', '#1d6fa5', '#d69a00'];
+$('strip').insertAdjacentHTML('beforeend', track.sectors.map((s, i) => `<button style="--w:${(s.t1 - s.t0) * 100};--c:${sc[i]}" data-t="${s.t0}"><b>S${s.id}</b> ${s.name}</button>`).join(''));
+$('strip').onclick = e => { const b = e.target.closest('button'); if (b) { t = +b.dataset.t + 0.002; } };
+
+let t = 0.985, playing = true, chase = true, useFog = true, speed = 45, last = performance.now();
+$('bPlay').onclick = () => { playing = !playing; $('bPlay').classList.toggle('on', playing); $('bPlay').textContent = playing ? '❚❚ 일시정지' : '▶ 주행 미리보기'; };
+$('bCam').onclick = () => {
+  chase = !chase; controls.enabled = !chase; $('bCam').textContent = chase ? '카메라: 추적' : '카메라: 자유(전체 보기)';
+  if (!chase) { const [cx, cz] = data.minimap.center; cam.position.set(cx, 2600, cz + 1900); controls.target.set(cx, -100, cz); scene.fog.far = 1e5; scene.fog.near = 1e5; scene.background.set(0xbfe3f7); controls.update(); }
+};
+$('rSpd').oninput = e => { speed = +e.target.value; $('oSpd').textContent = speed + ' m/s'; };
+$('bFog').onclick = () => { useFog = !useFog; $('bFog').classList.toggle('on', useFog); };
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
+
+const fogC = new THREE.Color(), camPos = new THREE.Vector3(), look = new THREE.Vector3();
+let curSector = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (playing) t = (t + speed * dt / track.length) % 1;
+  const f = track.frameAt(t), s = track.sectorAt(t), surf = track.surfaceAt(t, 0);
+  // 갭 위에서는 점프 궤적처럼 살짝 띄움
+  const gap = track.groundAt(t, 0).kind === 'gap';
+  const p = track.toWorld(t, 0, 0.6 + (gap ? 3 : 0));
+  sled.position.set(...p);
+  sled.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.right), new THREE.Vector3(...f.up), new THREE.Vector3(...f.tan).negate()));
+  if (chase) {
+    const back = track.frameAt(t - 14 / track.length);
+    camPos.set(...track.toWorld(t - 14 / track.length, 0, 5.5));
+    cam.position.lerp(camPos, 0.25);
+    look.set(...track.toWorld(t + 18 / track.length, 0, 1.5)); cam.lookAt(look);
+    const fov = 70 + s.camera.fovAdd + (s.camera.speedLines ? speed * 0.05 : 0);
+    cam.fov += (fov - cam.fov) * 0.05; cam.updateProjectionMatrix();
+    if (s.camera.shake) { cam.position.x += (Math.random() - .5) * s.camera.shake; cam.position.y += (Math.random() - .5) * s.camera.shake; }
+    // 섹터 안개 보간
+    const fg = useFog ? s.fog : { color: '#dceefa', near: 400, far: 4000 };
+    fogC.set(fg.color); scene.fog.color.lerp(fogC, 0.04); scene.background.lerp(fogC, 0.04);
+    scene.fog.near += (fg.near - scene.fog.near) * 0.06; scene.fog.far += (fg.far - scene.fog.far) * 0.06;
+  } else controls.update();
+
+  // 출발 신호등 데모
+  const st = (now / 1000) % 4; setStartLight(st < 1 ? 'red' : st < 2 ? 'yellow' : st < 3 ? 'blue' : '');
+  update(now / 1000);
+
+  // 패널
+  if (s.id !== curSector) { curSector = s.id; $('sName').textContent = `S${s.id} ${s.name}`; $('sEn').textContent = s.en;
+    document.querySelectorAll('#strip button').forEach((b, i) => b.classList.toggle('on', i === s.id - 1)); }
+  $('vT').textContent = t.toFixed(4);
+  $('vS').textContent = Math.round(t * track.length) + ' / ' + Math.round(track.length) + ' m';
+  $('vY').textContent = f.pos[1].toFixed(1) + ' m';
+  $('vSlope').textContent = track.slopeDeg(t).toFixed(1) + '° ' + (track.slopeDeg(t) > 1 ? '내리막' : track.slopeDeg(t) < -1 ? '오르막' : '');
+  $('vW').textContent = f.width.toFixed(1) + ' m';
+  $('vRoll').textContent = f.roll.toFixed(1) + '°';
+  $('vSurf').textContent = { snow: '설원', ice: '빙판', boost: '부스터 패드', offroad: '오프로드' }[surf.key];
+  $('vFric').textContent = surf.friction ?? surf.base?.friction ?? '-';
+  $('vFog').textContent = `${s.fog.near}~${s.fog.far} m`;
+  $('vBgm').textContent = s.bgm;
+  const w = $('strip').clientWidth - 16; $('cursor').style.left = (8 + t * w) + 'px';
+  const g = track.groundAt(t, 0).kind, nt = s.key === 'mist_valley' ? track.nextTurn(t, 60) : null;
+  $('warn').style.display = gap || g === 'bridge' || nt ? 'block' : 'none';
+  $('warn').textContent = gap ? '점프!' : g === 'bridge' ? '얼음 다리 붕괴 주의' : nt ? (nt.dir === 'left' ? '◀ 좌회전' : '우회전 ▶') : '';
+
+  renderer.render(scene, cam);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
