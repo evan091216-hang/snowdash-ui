@@ -741,7 +741,7 @@ for g in st['grid']:
     tx = text_mesh(str(g['slot']), 1.0, 0.0); bm_xform(tx, rot=(-math.pi / 2, 0, 0)); bm_xform(tx, loc=(g['lat'], -0.6, 0.06)); bmesh.ops.transform(tx, matrix=basis(p, r, u, tn), verts=tx.verts); grd.add(tx, 'white')
 grd.done('Stadium_Grid')
 # 피트 텐트
-TEAMC = {'Penguin': '#2b6fd6', 'WhiteTiger': '#2a8fd6', 'BrownBear': '#7a5238', 'Rhino': '#46709e', 'Crocodile': '#3e9a3a', 'PinkCat': '#e9649e', 'Military': '#64743a', 'OrangeRabbit': '#f0841a', 'GiraffeMonkey': '#e0a91c'}
+TEAMC = {'Pororo': '#e8392b', 'WhiteTiger': '#2a8fd6', 'BrownBear': '#7a5238', 'Rhino': '#46709e', 'Crocodile': '#3e9a3a', 'PinkCat': '#e9649e', 'Military': '#64743a', 'OrangeRabbit': '#f0841a', 'GiraffeMonkey': '#e0a91c'}
 for pt in st['pits']:
     m = mat('Tent_' + pt['team'], hexc(TEAMC.get(pt['team'], '#ffffff')), 0.6)
     M['tent_' + pt['team']] = m
