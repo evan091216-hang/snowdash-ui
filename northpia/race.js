@@ -107,8 +107,9 @@ export function createRace(S, { commentary, sound, onExit }) {
       else if (me.sled.lap >= R.laps) finish();
       hud(myRank);
     }
-    // 시각화
-    for (const r of racers) placeVisual(r, time);
+    // 시각화 (+ 썰매 자국·눈가루)
+    for (const r of racers) { placeVisual(r, time); if (R.started && !R.paused && S.fx) S.fx.racer(r, dt); }
+    if (S.post) S.post.setSpeed(R.started ? Math.abs(me.sled.v) / (me.P.topSpeed * 1.15) : 0);
     // 카메라
     if (R.started && !S.isFlying()) {
       const p = chasePose(me);
@@ -233,7 +234,7 @@ export function createRace(S, { commentary, sound, onExit }) {
   function stop() {
     if (!R) return;
     for (const r of R.racers) { S.scene.remove(r.vis.group); }
-    R = null; document.body.classList.remove('racing'); $('hud').hidden = true; $('ovResult').classList.remove('on'); $('ovPause').classList.remove('on');
+    R = null; S.fx?.clear(); S.post?.setSpeed(0); document.body.classList.remove('racing'); $('hud').hidden = true; $('ovResult').classList.remove('on'); $('ovPause').classList.remove('on');
     commentary.clear(); sound.engine(0, false); S.setShake(0);
   }
   function pause(on) { if (!R || !R.started || R.done) return; R.paused = on; $('ovPause').classList.toggle('on', on); }

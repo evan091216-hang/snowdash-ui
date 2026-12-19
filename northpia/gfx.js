@@ -8,7 +8,7 @@ import { Sky } from '../vendor/objects/Sky.js';
 
 // ---------- 품질 단계 ----------
 export const QUALITY = {
-  low:  { label: '낮음', maxDpr: 1,   shadow: 'single', shadowSize: 1024, shadowRange: 45, cascades: 0, maxFar: 0,   ao: false, bloom: false, smaa: false, fxaa: true, motionBlur: false, tex: 256,  aniso: 2, snow: 1500, trails: 400,  spray: 300,  castTerrain: false, treeShadow: false },
+  low:  { label: '낮음', maxDpr: 1,   shadow: 'single', shadowSize: 1024, shadowRange: 45, cascades: 0, maxFar: 0,   ao: false, bloom: false, smaa: false, fxaa: false, motionBlur: false, tex: 256,  aniso: 2, snow: 1500, trails: 400,  spray: 300,  castTerrain: false, treeShadow: false },
   mid:  { label: '중간', maxDpr: 1.5, shadow: 'csm',    shadowSize: 1024, shadowRange: 0,  cascades: 3, maxFar: 320, ao: 'half', bloom: true, smaa: true, fxaa: false, motionBlur: false, tex: 512,  aniso: 4, snow: 3000, trails: 900,  spray: 700,  castTerrain: false, treeShadow: true },
   high: { label: '높음', maxDpr: 2,   shadow: 'csm',    shadowSize: 2048, shadowRange: 0,  cascades: 4, maxFar: 600, ao: 'full', bloom: true, smaa: true, fxaa: false, motionBlur: true,  tex: 1024, aniso: 8, snow: 4000, trails: 1600, spray: 1200, castTerrain: true,  treeShadow: true },
 };

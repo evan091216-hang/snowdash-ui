@@ -7,6 +7,8 @@ import { CSM } from '../vendor/csm/CSM.js';
 import { buildTrackScene } from '../track/trackMesh.js';
 import { hasImage } from './teams.js';
 import { loadTextures, textureHook } from './textures.js';
+import { createPost } from './post.js';
+import { createFx } from './fx.js';
 import { Q, U, createAtmosphere, gradeMaterial, sunDir, sectorFog, SUN_COLOR, SKY_FILL, GROUND_FILL } from './gfx.js';
 
 const v3 = a => new THREE.Vector3(a[0], a[1], a[2]);
@@ -149,6 +151,10 @@ export async function createScene(canvas, track, settings, { course = null, lobb
   controls.addEventListener('end', () => { controls._t = setTimeout(() => controls.autoRotate = true, 4000); });
 
   const hooks = { resize: [], render: null };
+  // 후처리(중·고): AO·Bloom·모션 블러·비네팅·SMAA. 저품질은 MSAA 로 직접 렌더
+  const post = await createPost(renderer, q);
+  if (post) { hooks.render = (sc, c, dt) => post.render(sc, c, dt); hooks.resize.push((w, h, pr) => post.setSize(w, h, pr)); }
+  const fx = createFx({ scene, renderer, track, quality: q });
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     renderer.setPixelRatio(Math.min(q.maxDpr, devicePixelRatio || 1));
@@ -221,6 +227,7 @@ export async function createScene(canvas, track, settings, { course = null, lobb
     }
     T.update(time);
     if (active === 'lobby' && smoke.length) updateSmoke(dt);
+    if (active !== 'lobby') fx.update(dt, time);
     const sc = active === 'lobby' ? lobby : scene;
     if (snow.parent !== sc) sc.add(snow);
     if (hooks.render) hooks.render(sc, cam, dt); else renderer.render(sc, cam);
@@ -237,7 +244,7 @@ export async function createScene(canvas, track, settings, { course = null, lobb
   }
 
   return { THREE, renderer, scene, lobby, cam, controls, track, T, flyTo, frame, resize, HAZE, setView, view: () => active, setShake: v => shake = v, isFlying: () => !!tween,
-    applySector, resetAtmosphere, adopt, csm, quality: q, hooks, atm, sun, lsun, hemi, EXPOSURE };
+    applySector, resetAtmosphere, adopt, csm, post, fx, quality: q, hooks, atm, sun, lsun, hemi, EXPOSURE };
 }
 
 // ---------- 썰매/크루 표시 ----------

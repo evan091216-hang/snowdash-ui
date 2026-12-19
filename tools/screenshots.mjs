@@ -72,6 +72,17 @@ for (const s of SHOTS) {
       if (S.applySector) S.applySector(sec, { instant: true, speed: 30 });
       else { S.scene.fog.density = 2.6 / Math.max(25, sec.fog.far); S.scene.fog.color.set(sec.fog.color); S.cam.fov = 62 + sec.camera.fovAdd + 30 * 0.06; S.cam.updateProjectionMatrix(); }
       v.update(S.cam);
+      // 효과 미리보기: 썰매가 뒤에서 약 2초간(30 m/s) 코너를 그리며 달려온 것처럼 자국·눈가루를 남김
+      if (S.fx) {
+        S.fx.clear();
+        const fake = { ai: false, sled: { t: 0, lat: 0, v: 30, vl: 0, h: 0, falling: 0 } };
+        for (let k = 0; k <= 60; k++) {
+          const tt = t - (60 - k) * (1 / 30) * 30 / L;
+          fake.sled.t = tt; fake.sled.lat = Math.sin(k * 0.08) * 1.6; fake.sled.vl = Math.cos(k * 0.08) * 4;
+          S.fx.racer(fake, 1 / 30); S.fx.update(1 / 30, k / 30);
+        }
+      }
+      if (S.post) S.post.setSpeed(0.95);
     }, s.t);
   }
   await frames(6);

@@ -66,6 +66,7 @@ export function textureHook(m, tex, { macro = true } = {}) {
       .replace('#include <common>', `#include <common>
         varying vec3 vTxW; varying vec3 vTxN; varying vec2 vTxUv;
         uniform sampler2D tAlb; uniform sampler2D tNrm;
+        uniform vec3 uSunDir; uniform float uSparkle;
         uniform float uTexScale; uniform float uTexMacro; uniform float uNrmStr; uniform vec3 uTexMean; uniform float uRoughMean;
         vec3 txW3( vec3 n ) { vec3 w = pow( abs( n ), vec3( 4.0 ) ); return w / ( w.x + w.y + w.z ); }
         vec4 txTri( sampler2D t, vec3 p, vec3 w ) {
@@ -100,6 +101,21 @@ export function textureHook(m, tex, { macro = true } = {}) {
           float txFr = pow( 1.0 - abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ), 2.0 );
           totalEmissiveRadiance *= 0.45 + txLum * 1.6 + txFr * 1.2;
         #endif`)
+      .replace('#include <opaque_fragment>', `
+        #ifdef TX_SPARKLE
+        {
+          // 눈 결정 반짝임: 5 cm 격자마다 무작위 방향의 작은 면 — 태양 반사 각이 맞으면(특히 역광) 반짝
+          vec3 cell = floor( vTxW * 20.0 );
+          float hs = fract( sin( dot( cell, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );
+          vec3 rn = normalize( txN * 1.6 + vec3( fract( hs * 13.17 ), fract( hs * 71.73 ), fract( hs * 5.31 ) ) - 0.5 );
+          vec3 vw = normalize( cameraPosition - vTxW );
+          float g = pow( max( dot( reflect( - vw, rn ), uSunDir ), 0.0 ), 900.0 ) * step( 0.55, hs );
+          float dist = length( cameraPosition - vTxW );
+          float lit = smoothstep( 0.0, 0.15, dot( txN, uSunDir ) );
+          outgoingLight += vec3( 1.0, 0.95, 0.85 ) * g * lit * uSparkle * 14.0 * ( 1.0 - smoothstep( 25.0, 70.0, dist ) );
+        }
+        #endif
+        #include <opaque_fragment>`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = clamp( roughnessFactor * txA.a / uRoughMean, 0.02, 1.0 );`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -125,7 +141,8 @@ export function textureHook(m, tex, { macro = true } = {}) {
   };
   m.defines = m.defines || {};
   if (uv) m.defines.TX_UV = '';
+  if (set === 'snow') m.defines.TX_SPARKLE = '';
   if (set === 'ice' && m.emissiveIntensity > 0 && m.emissive.getHex() !== 0) m.defines.TX_SCATTER = '';
-  hook.key = 'tx' + set + (macro ? 'm' : '') + (m.defines.TX_SCATTER != null ? 's' : '');
+  hook.key = 'tx' + set + (macro ? 'm' : '') + (m.defines.TX_SCATTER != null ? 's' : '') + (m.defines.TX_SPARKLE != null ? 'k' : '');
   return hook;
 }
