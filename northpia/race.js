@@ -23,7 +23,7 @@ export function createRace(S, { commentary, sound, onExit }) {
     const mk = async (tm, slot, ai) => {
       const t0 = practice ? startT : grid[slot].t, lat = practice ? 0 : grid[slot].lat;
       const vis = await createVisual(S, tm.sled.img, { height: 1.7, model: tm.sled.model, label: tm.sled.name, color: tm.color });
-      S.scene.add(vis.group);
+      S.scene.add(S.adopt(vis.group));
       const r = { team: tm, ai, sled: newSled(track, t0, lat), vis, P: physicsParams(tm, ai ? 4 : lv), progress: 0, finish: null, best: null };
       r.sled.lap = !practice && t0 > 0.5 ? -1 : 0;   // 결승선 뒤 그리드에서 출발 → 선을 처음 넘을 때 0랩
       racers.push(r); return r;
@@ -118,10 +118,7 @@ export function createRace(S, { commentary, sound, onExit }) {
       S.cam.fov += (fov - S.cam.fov) * Math.min(1, dt * 3); S.cam.updateProjectionMatrix();
       S.setShake((sec.camera.shake || 0) + (me.sled.boosting ? 0.06 : 0));
       // 섹터 안개 (fogMul 특성이 있으면 시야 보정)
-      const far = sec.fog.far * (sec.key === 'mist_valley' ? me.P.fogMul : 1);
-      const dens = 2.6 / Math.max(25, far);
-      S.scene.fog.density += (dens - S.scene.fog.density) * Math.min(1, dt * 1.5);
-      S.scene.fog.color.lerp(new THREE.Color(sec.fog.color), Math.min(1, dt));
+      S.applySector(sec, { dt, fogMul: sec.key === 'mist_valley' ? me.P.fogMul : 1 });
       sound.engine(me.sled.v / me.P.topSpeed, me.sled.boosting);
     }
     return true;

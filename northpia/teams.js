@@ -60,7 +60,7 @@ const DEF = {
   team: 'pororo', mode: 'gp', sledLv: { pororo: 1, tiger: 1 },
   best: {}, practiced: [], claimed: [],
   stats: { races: 0, wins: 0, jumps: 0, boostPads: 0, crashes: 0 },
-  settings: { sound: true, volume: 0.6, quality: 'mid', snow: true, shake: true },
+  settings: { sound: true, volume: 0.6, quality: null, snow: true, shake: true },   // quality null → 기기에 맞춰 자동(모바일 low, PC mid)
 };
 export const store = {
   data: structuredClone(DEF),

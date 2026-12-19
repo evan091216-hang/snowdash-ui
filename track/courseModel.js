@@ -18,7 +18,8 @@ export async function loadCourseModel(THREE, track, url = 'models/course_northpi
     if (!o.isMesh) return;
     o.matrixAutoUpdate = false; o.updateMatrix();
     const m = o.material;
-    if (m && /Ice|Glacier|Cave/.test(m.name)) { m.envMapIntensity = 1.5; }
+    // 동굴 천장은 안쪽에서 보이도록 양면 (Blender 쪽 면 방향과 무관하게)
+    if (m && /Cave|Branch_Ceiling/.test(m.name + o.name)) m.side = THREE.DoubleSide;
     if (/Course_Terrain|Course_GroundFar|Course_FarMountains/.test(o.name)) o.frustumCulled = false;
   });
   gltf.scene.updateMatrixWorld(true);

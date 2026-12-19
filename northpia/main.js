@@ -7,6 +7,7 @@ import { TEAMS, teamById, store, MAX_LV, upgradeCost, shownStats, physicsParams,
 import { createRace } from './race.js';
 import { createCommentary } from './commentary.js';
 import { loadExternalPhysics, usingExternal } from './physics.js';
+import { defaultQuality } from './gfx.js';
 
 const $ = id => document.getElementById(id);
 const fmtN = n => Math.round(n).toLocaleString('ko-KR');
@@ -37,7 +38,7 @@ msg('Blender 코스·마을 불러오는 중');
 const [course, lobbyModel] = await Promise.all([loadCourseModel(THREE, track), loadLobbyModel(THREE)]);
 console.info(course ? '[코스] Blender GLB 사용' : '[코스] 절차적 메시 사용');
 msg('노스피아 협곡 만드는 중');
-const S = createScene($('cv'), track, D.settings, { course, lobbyModel });
+const S = await createScene($('cv'), track, D.settings, { course, lobbyModel });
 const commentary = createCommentary($('cast'));
 const race = createRace(S, { commentary, sound });
 const ext = await loadExternalPhysics();
@@ -70,7 +71,7 @@ function lobbyCam(dur = 0) {
 }
 // 화면을 하얗게 덮었다가 걷어내며 로비 ↔ 코스 전환
 const fade = on => new Promise(r => { $('fade').classList.toggle('on', on); setTimeout(r, on ? 420 : 50); });
-function lobbyFog() { S.scene.fog.color.set(S.HAZE); S.scene.fog.density = 0.0011; S.cam.fov = 50; S.cam.updateProjectionMatrix(); }
+function lobbyFog() { S.resetAtmosphere(); S.cam.fov = 50; S.cam.updateProjectionMatrix(); }
 
 // ---------- 상단·하단 HUD ----------
 function renderHud() {
@@ -174,11 +175,12 @@ function settingsModal(body) {
       <label>카메라 흔들림 <input type="checkbox" id="sShake" ${s.shake ? 'checked' : ''}></label>
     </div>
     <p class="note">물리 엔진: ${usingExternal() ? 'core_logic_blueprint.js 의 updateSledPhysics' : '내장 물리 (core_logic_blueprint.js 를 넣으면 자동 전환)'}</p>`;
-  $('sQ').value = s.quality;
+  $('sQ').value = s.quality || defaultQuality();
   const save = () => { store.save(); S.resize(); renderHud(); };
   $('sSnd').onchange = e => { s.sound = e.target.checked; save(); };
   $('sVol').oninput = e => { s.volume = +e.target.value; save(); };
-  $('sQ').onchange = e => { s.quality = e.target.value; save(); };
+  // 그림자 방식(CSM/단일)·후처리 구성이 바뀌므로 저장 후 다시 불러옴
+  $('sQ').onchange = e => { s.quality = e.target.value; store.save(); location.reload(); };
   $('sSnow').onchange = e => { s.snow = e.target.checked; save(); };
   $('sShake').onchange = e => { s.shake = e.target.checked; save(); };
 }
